@@ -1,0 +1,387 @@
+<title>Temporizador de Cinco Horas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F1EDE3;
+    --surface: #FFFFFF;
+    --surface-border: #E5DDC9;
+    --ink: #1C2430;
+    --ink-soft: #5F6570;
+    --ink-faint: #9A9B93;
+    --accent: #A2712A;
+    --accent-soft: #DCC79A;
+    --ring-track: #E7DFCC;
+    --complete: #B04B2F;
+    --shadow: rgba(28, 36, 48, 0.10);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #10151C;
+      --surface: #171F28;
+      --surface-border: #262F3A;
+      --ink: #ECE7DA;
+      --ink-soft: #9BA1A6;
+      --ink-faint: #5B6472;
+      --accent: #CB9E51;
+      --accent-soft: #7A5F30;
+      --ring-track: #262F3A;
+      --complete: #E08A63;
+      --shadow: rgba(0, 0, 0, 0.45);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #10151C;
+    --surface: #171F28;
+    --surface-border: #262F3A;
+    --ink: #ECE7DA;
+    --ink-soft: #9BA1A6;
+    --ink-faint: #5B6472;
+    --accent: #CB9E51;
+    --accent-soft: #7A5F30;
+    --ring-track: #262F3A;
+    --complete: #E08A63;
+    --shadow: rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    display: flex;
+    justify-content: center;
+    padding: clamp(16px, 4vw, 36px);
+  }
+
+  .card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+    border-radius: 18px;
+    box-shadow: 0 12px 28px -16px var(--shadow);
+    padding: clamp(20px, 5vw, 32px) clamp(18px, 5vw, 28px) clamp(24px, 5vw, 30px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .eyebrow {
+    font-family: "Fraunces", Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  .dial-wrap {
+    position: relative;
+    width: min(58vw, 232px);
+    aspect-ratio: 1 / 1;
+  }
+
+  .dial-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+
+  .ring-track { fill: none; stroke: var(--ring-track); stroke-width: 7; }
+  .ring-progress {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 7;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.3s linear, stroke 0.4s ease;
+  }
+  .ring-progress.is-complete { stroke: var(--complete); }
+
+  .dial-readout {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+  }
+
+  .time {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: clamp(1.5rem, 8vw, 2.05rem);
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+
+  .time.is-complete { color: var(--complete); }
+
+  .duration-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+
+  .status-line {
+    min-height: 1.2em;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  .status-line.is-complete { color: var(--complete); font-weight: 500; }
+
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  .status-line.is-complete { animation: pulse-soft 2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .status-line.is-complete { animation: none; }
+  }
+
+  .adjust-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .adjust-btn {
+    font-family: inherit;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px solid var(--surface-border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .adjust-btn:hover { border-color: var(--accent); color: var(--ink); }
+  .adjust-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 11px 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    border: 1px solid transparent;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn-primary {
+    flex: 1.3;
+    background: var(--accent);
+    color: var(--surface);
+  }
+  .btn-primary:hover { opacity: 0.88; }
+
+  .btn-secondary {
+    flex: 1;
+    background: transparent;
+    color: var(--ink-soft);
+    border-color: var(--surface-border);
+  }
+  .btn-secondary:hover { color: var(--ink); border-color: var(--ink-faint); }
+
+  button:focus-visible, .adjust-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+</style>
+
+<div class="card">
+  <p class="eyebrow">Sesión de trabajo</p>
+
+  <div class="dial-wrap">
+    <svg viewBox="0 0 100 100">
+      <circle class="ring-track" cx="50" cy="50" r="44"></circle>
+      <circle id="ring" class="ring-progress" cx="50" cy="50" r="44"
+              stroke-dasharray="276.46" stroke-dashoffset="0"></circle>
+    </svg>
+    <div class="dial-readout">
+      <div id="time" class="time">05:00:00</div>
+      <div id="durationTag" class="duration-tag">de 5h 00m</div>
+    </div>
+  </div>
+
+  <p id="status" class="status-line">Listo para iniciar</p>
+
+  <div id="adjustRow" class="adjust-row">
+    <button type="button" class="adjust-btn" id="minus15">−15 min</button>
+    <button type="button" class="adjust-btn" id="plus15">+15 min</button>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="btn-primary" id="toggleBtn">Iniciar</button>
+    <button type="button" class="btn-secondary" id="resetBtn">Reiniciar</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'five-hour-timer:v1';
+  var MIN_MS = 15 * 60 * 1000;
+  var MAX_MS = 12 * 60 * 60 * 1000;
+  var DEFAULT_MS = 5 * 60 * 60 * 1000;
+  var CIRC = 2 * Math.PI * 44;
+
+  var timeEl = document.getElementById('time');
+  var durationTagEl = document.getElementById('durationTag');
+  var statusEl = document.getElementById('status');
+  var ringEl = document.getElementById('ring');
+  var toggleBtn = document.getElementById('toggleBtn');
+  var resetBtn = document.getElementById('resetBtn');
+  var adjustRow = document.getElementById('adjustRow');
+  var minus15 = document.getElementById('minus15');
+  var plus15 = document.getElementById('plus15');
+
+  ringEl.setAttribute('stroke-dasharray', CIRC.toFixed(2));
+
+  var state = loadState();
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.durationMs === 'number') return parsed;
+      }
+    } catch (e) {}
+    return { status: 'idle', durationMs: DEFAULT_MS, remainingMs: DEFAULT_MS, endAt: null };
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function fmtClock(ms) {
+    var totalSec = Math.max(0, Math.round(ms / 1000));
+    var h = Math.floor(totalSec / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    function pad(n) { return String(n).padStart(2, '0'); }
+    return pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+
+  function fmtDurationTag(ms) {
+    var totalMin = Math.round(ms / 60000);
+    var h = Math.floor(totalMin / 60);
+    var m = totalMin % 60;
+    return 'de ' + h + 'h ' + String(m).padStart(2, '0') + 'm';
+  }
+
+  function currentRemaining() {
+    if (state.status === 'running') {
+      return Math.max(0, state.endAt - Date.now());
+    }
+    return state.remainingMs;
+  }
+
+  function render() {
+    var remaining = currentRemaining();
+    var complete = state.status === 'finished' || (state.status === 'running' && remaining <= 0);
+
+    if (complete && state.status === 'running') {
+      state.status = 'finished';
+      state.remainingMs = 0;
+      state.endAt = null;
+      saveState();
+    }
+
+    timeEl.textContent = fmtClock(remaining);
+    durationTagEl.textContent = fmtDurationTag(state.durationMs);
+    timeEl.classList.toggle('is-complete', state.status === 'finished');
+
+    var frac = state.durationMs > 0 ? remaining / state.durationMs : 0;
+    ringEl.style.strokeDashoffset = (CIRC * (1 - frac)).toFixed(2);
+    ringEl.classList.toggle('is-complete', state.status === 'finished');
+
+    statusEl.classList.toggle('is-complete', state.status === 'finished');
+    if (state.status === 'idle') {
+      statusEl.textContent = 'Listo para iniciar';
+    } else if (state.status === 'running') {
+      var end = new Date(state.endAt);
+      statusEl.textContent = 'Termina a las ' + end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } else if (state.status === 'paused') {
+      statusEl.textContent = 'En pausa — quedan ' + fmtClock(remaining);
+    } else if (state.status === 'finished') {
+      statusEl.textContent = '¡Tiempo cumplido!';
+    }
+
+    toggleBtn.textContent = state.status === 'running' ? 'Pausar'
+      : state.status === 'paused' ? 'Reanudar'
+      : state.status === 'finished' ? 'Reiniciar'
+      : 'Iniciar';
+
+    var showAdjust = state.status === 'idle';
+    adjustRow.style.display = showAdjust ? 'flex' : 'none';
+    minus15.disabled = state.durationMs <= MIN_MS;
+    plus15.disabled = state.durationMs >= MAX_MS;
+
+    resetBtn.disabled = state.status === 'idle';
+    resetBtn.style.opacity = resetBtn.disabled ? '0.4' : '1';
+  }
+
+  function tick() {
+    if (state.status === 'running') render();
+  }
+
+  toggleBtn.addEventListener('click', function () {
+    if (state.status === 'idle' || state.status === 'paused') {
+      state.endAt = Date.now() + state.remainingMs;
+      state.status = 'running';
+    } else if (state.status === 'running') {
+      state.remainingMs = Math.max(0, state.endAt - Date.now());
+      state.endAt = null;
+      state.status = 'paused';
+    } else if (state.status === 'finished') {
+      state.status = 'idle';
+      state.remainingMs = state.durationMs;
+      state.endAt = null;
+    }
+    saveState();
+    render();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    state.status = 'idle';
+    state.remainingMs = state.durationMs;
+    state.endAt = null;
+    saveState();
+    render();
+  });
+
+  minus15.addEventListener('click', function () {
+    state.durationMs = Math.max(MIN_MS, state.durationMs - 15 * 60 * 1000);
+    state.remainingMs = state.durationMs;
+    saveState();
+    render();
+  });
+
+  plus15.addEventListener('click', function () {
+    state.durationMs = Math.min(MAX_MS, state.durationMs + 15 * 60 * 1000);
+    state.remainingMs = state.durationMs;
+    saveState();
+    render();
+  });
+
+  render();
+  setInterval(tick, 1000);
+})();
+</script>
